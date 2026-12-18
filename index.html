@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weekend Planner</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div><span class="eyebrow">MAKE ROOM FOR WHAT MATTERS</span><h1>Weekend Planner</h1>
+  <p>Plan a balanced weekend, one achievable step at a time.</p></div>
+  <div class="date-chip">{{ today.strftime('%A, %d %B') }}</div>
+</header>
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}<div class="notice {{ category }}">{{ message }}</div>{% endfor %}
+  {% endwith %}
+  <section class="stats">
+    <article><span>Tasks this week</span><strong>{{ summary.total }}</strong></article>
+    <article><span>Completed</span><strong>{{ summary.completed }}</strong></article>
+    <article><span>Still to do</span><strong>{{ summary.remaining }}</strong></article>
+    <article><span>Planned time</span><strong>{{ summary.planned_hours }}h</strong></article>
+  </section>
+  <section class="columns">
+    <div class="panel">
+      <div class="section-heading"><div><span class="eyebrow">YOUR SCHEDULE</span><h2>Tasks for this week</h2></div></div>
+      {% if tasks %}
+        <div class="task-list">
+        {% for task in tasks %}
+          <article class="task {% if task.completed %}done{% endif %}">
+            <form method="post" action="{{ url_for('toggle_task', task_id=task.id) }}">
+              <button class="check" title="Toggle completion" aria-label="Toggle completion">{% if task.completed %}✓{% else %}○{% endif %}</button>
+            </form>
+            <div class="task-main">
+              <div class="task-title">{{ task.title }}</div>
+              <div class="muted">{{ task.scheduled_date.strftime('%a, %d %b') }}{% if task.start_time %} · {{ task.start_time }}{% endif %} · {{ task.duration_minutes }} min</div>
+              {% if task.description %}<p>{{ task.description }}</p>{% endif %}
+              <div class="tags"><span>{{ task.category }}</span><span class="priority {{ task.priority|lower }}">{{ task.priority }}</span></div>
+            </div>
+            <form method="post" action="{{ url_for('delete_task', task_id=task.id) }}" onsubmit="return confirm('Delete this task?')">
+              <button class="delete" aria-label="Delete task">×</button>
+            </form>
+          </article>
+        {% endfor %}
+        </div>
+      {% else %}<div class="empty">Your week is clear. Add a task or generate a starter plan.</div>{% endif %}
+    </div>
+    <aside class="side">
+      <div class="panel">
+        <span class="eyebrow">ADD SOMETHING</span><h2>New task</h2>
+        <form method="post" action="{{ url_for('add_task') }}" class="form">
+          <label>Task title<input name="title" maxlength="160" required placeholder="e.g. Build my portfolio"></label>
+          <label>Description<textarea name="description" rows="2" placeholder="What does done look like?"></textarea></label>
+          <div class="two">
+            <label>Date<input type="date" name="scheduled_date" value="{{ today.isoformat() }}" required></label>
+            <label>Start time<input type="time" name="start_time"></label>
+          </div>
+          <div class="two">
+            <label>Category<select name="category"><option>Personal</option><option>Learning</option><option>Project</option><option>Wellbeing</option><option>Planning</option><option>Work</option></select></label>
+            <label>Priority<select name="priority"><option>Medium</option><option>High</option><option>Low</option></select></label>
+          </div>
+          <label>Duration (minutes)<input type="number" name="duration_minutes" min="15" max="600" value="60"></label>
+          <button class="primary" type="submit">Add task</button>
+        </form>
+      </div>
+      <div class="panel suggestion">
+        <span class="eyebrow">NEED A STARTING POINT?</span><h2>Build a balanced weekend</h2>
+        <p>Creates a few starter activities for planning, learning, project work and rest.</p>
+        <form method="post" action="{{ url_for('suggest_plan') }}">
+          <label>Saturday date<input type="date" name="weekend_date" value="{{ today.isoformat() }}"></label>
+          <button class="secondary" type="submit">Generate weekend plan</button>
+        </form>
+      </div>
+    </aside>
+  </section>
+  <footer>Weekend Planner · Your time, thoughtfully planned.</footer>
+</main>
+</body></html>
